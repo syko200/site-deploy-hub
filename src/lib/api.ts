@@ -20,7 +20,30 @@ export async function apiFetch<T = unknown>(
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  // Debug: log auth header presence (truncated) so we can verify JWT attachment
+  if (token) {
+    console.debug(
+      `[apiFetch] ${init.method ?? "GET"} ${path} — Authorization: Bearer ${token.slice(0, 20)}… (len=${token.length})`
+    );
+  } else {
+    console.warn(`[apiFetch] ${init.method ?? "GET"} ${path} — NO TOKEN`);
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  } catch (err) {
+    // "Failed to fetch" almost always means CORS preflight failed or the server is unreachable.
+    console.error(
+      `[apiFetch] Network error calling ${API_BASE}${path}. ` +
+        `This is usually a CORS issue — the backend must allow origin "${window.location.origin}" ` +
+        `and respond to OPTIONS preflight with Access-Control-Allow-Headers including "authorization, content-type".`,
+      err
+    );
+    throw new Error(
+      `Cannot reach ${API_BASE}. Likely CORS — backend must allow origin ${window.location.origin}.`
+    );
+  }
 
   if (res.status === 401) {
     onUnauthorized?.();
