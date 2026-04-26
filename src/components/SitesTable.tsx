@@ -58,6 +58,7 @@ export default function SitesTable() {
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-[140px]">Preview</TableHead>
             <TableHead>Slug</TableHead>
             <TableHead>Domain</TableHead>
             <TableHead>Status</TableHead>
@@ -69,27 +70,47 @@ export default function SitesTable() {
         <TableBody>
           {isLoading && (
             <TableRow>
-              <TableCell colSpan={6} className="py-12 text-center text-muted-foreground">
+              <TableCell colSpan={7} className="py-12 text-center text-muted-foreground">
                 <Loader2 className="mx-auto h-5 w-5 animate-spin" />
               </TableCell>
             </TableRow>
           )}
           {isError && !isLoading && (
             <TableRow>
-              <TableCell colSpan={6} className="py-12 text-center text-destructive">
+              <TableCell colSpan={7} className="py-12 text-center text-destructive">
                 {(error as Error)?.message ?? "Failed to load sites"}
               </TableCell>
             </TableRow>
           )}
           {!isLoading && !isError && sites.length === 0 && (
             <TableRow>
-              <TableCell colSpan={6} className="py-16 text-center text-muted-foreground">
+              <TableCell colSpan={7} className="py-16 text-center text-muted-foreground">
                 No sites deployed yet
               </TableCell>
             </TableRow>
           )}
           {sites.map((site) => (
             <TableRow key={site.id}>
+              <TableCell>
+                <a
+                  href={`https://${site.domain}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block overflow-hidden rounded-md border bg-muted transition-opacity hover:opacity-80"
+                  style={{ width: 120, height: 75 }}
+                  title={`Open ${site.domain}`}
+                >
+                  <img
+                    src={`https://image.thum.io/get/width/240/crop/600/https://${site.domain}`}
+                    alt={`Preview of ${site.domain}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover object-top"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                </a>
+              </TableCell>
               <TableCell className="font-medium">{site.slug}</TableCell>
               <TableCell>
                 <a
