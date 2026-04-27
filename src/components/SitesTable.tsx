@@ -9,6 +9,7 @@ import {
 import { apiFetch, type Site } from "@/lib/api";
 import StatusBadge from "./StatusBadge";
 import LogsDialog from "./LogsDialog";
+import SitePreview from "./SitePreview";
 import { ExternalLink, FileText, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect } from "react";
@@ -92,24 +93,7 @@ export default function SitesTable() {
           {sites.map((site) => (
             <TableRow key={site.id}>
               <TableCell>
-                <a
-                  href={`https://${site.domain}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block overflow-hidden rounded-md border bg-muted transition-opacity hover:opacity-80"
-                  style={{ width: 120, height: 75 }}
-                  title={`Open ${site.domain}`}
-                >
-                  <img
-                    src={`https://image.thum.io/get/width/240/crop/600/https://${site.domain}`}
-                    alt={`Preview of ${site.domain}`}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-top"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
-                    }}
-                  />
-                </a>
+                <SitePreview domain={site.domain} />
               </TableCell>
               <TableCell className="font-medium">{site.slug}</TableCell>
               <TableCell>
