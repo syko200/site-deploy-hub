@@ -9,6 +9,7 @@ import {
 import { apiFetch, type Site } from "@/lib/api";
 import StatusBadge from "./StatusBadge";
 import LogsDialog from "./LogsDialog";
+import SitePreview from "./SitePreview";
 import { ExternalLink, FileText, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect } from "react";
