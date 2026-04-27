@@ -14,7 +14,7 @@ const initial = {
   repo_url: "",
   branch: "main",
   port: 3000,
-  build_template: "node-vite",
+  build_template: "static-vite",
 };
 
 export default function DeployForm() {
@@ -43,12 +43,15 @@ export default function DeployForm() {
       toast.error("Please select a customer");
       return;
     }
+    const isStatic = form.build_template === "static-vite";
     deploy.mutate({
       ...form,
       slug: form.slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-"),
-      port: Number(form.port),
+      port: isStatic ? 80 : Number(form.port),
     });
   };
+
+  const isStatic = form.build_template === "static-vite";
 
   return (
     <aside className="border-l bg-card/40 w-full max-w-sm flex-shrink-0 p-6 overflow-y-auto">
@@ -108,16 +111,18 @@ export default function DeployForm() {
               required
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="port">Port</Label>
-            <Input
-              id="port"
-              type="number"
-              value={form.port}
-              onChange={(e) => setForm({ ...form, port: Number(e.target.value) })}
-              required
-            />
-          </div>
+          {!isStatic && (
+            <div className="space-y-2">
+              <Label htmlFor="port">Port</Label>
+              <Input
+                id="port"
+                type="number"
+                value={form.port}
+                onChange={(e) => setForm({ ...form, port: Number(e.target.value) })}
+                required
+              />
+            </div>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -128,10 +133,8 @@ export default function DeployForm() {
           >
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
+              <SelectItem value="static-vite">static-vite</SelectItem>
               <SelectItem value="node-vite">node-vite</SelectItem>
-              <SelectItem value="node-next">node-next</SelectItem>
-              <SelectItem value="static">static</SelectItem>
-              <SelectItem value="docker">docker</SelectItem>
             </SelectContent>
           </Select>
         </div>
