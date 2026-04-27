@@ -54,9 +54,81 @@ export default function SitesTable() {
 
   const sites = data?.sites ?? [];
 
+  const renderActions = (site: Site) => (
+    <div className="flex justify-end gap-1">
+      <Button variant="ghost" size="sm" onClick={() => setLogsSiteId(site.id)}>
+        <FileText className="h-4 w-4" />
+        <span className="ml-1.5">Logs</span>
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-destructive hover:text-destructive"
+        onClick={() => setDeleteSite(site)}
+        aria-label="Delete site"
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+
   return (
-    <div className="rounded-lg border bg-card">
-      <Table>
+    <>
+      {/* Mobile: card list */}
+      <div className="space-y-3 md:hidden">
+        {isLoading && (
+          <div className="rounded-lg border bg-card py-12 text-center text-muted-foreground">
+            <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+          </div>
+        )}
+        {isError && !isLoading && (
+          <div className="rounded-lg border bg-card py-12 text-center text-destructive">
+            {(error as Error)?.message ?? "Failed to load sites"}
+          </div>
+        )}
+        {!isLoading && !isError && sites.length === 0 && (
+          <div className="rounded-lg border bg-card py-16 text-center text-muted-foreground">
+            No sites deployed yet
+          </div>
+        )}
+        {sites.map((site) => (
+          <div key={site.id} className="rounded-lg border bg-card p-4">
+            <div className="flex gap-3">
+              <SitePreview domain={site.domain} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{site.slug}</div>
+                    <a
+                      href={`https://${site.domain}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex max-w-full items-center gap-1 truncate text-sm text-primary hover:underline"
+                    >
+                      <span className="truncate">{site.domain}</span>
+                      <ExternalLink className="h-3 w-3 flex-shrink-0" />
+                    </a>
+                  </div>
+                  <StatusBadge status={site.status} />
+                </div>
+                <div className="mt-2 truncate text-xs text-muted-foreground">
+                  <a href={site.repo_url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                    {site.repo_url.replace(/^https?:\/\/(www\.)?github\.com\//, "")}
+                  </a>
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {new Date(site.created_at).toLocaleDateString()}
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 border-t pt-2">{renderActions(site)}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop: table */}
+      <div className="hidden rounded-lg border bg-card md:block md:overflow-x-auto">
+        <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-[140px]">Preview</TableHead>
@@ -117,25 +189,13 @@ export default function SitesTable() {
                 {new Date(site.created_at).toLocaleDateString()}
               </TableCell>
               <TableCell className="text-right">
-                <div className="flex justify-end gap-1">
-                  <Button variant="ghost" size="sm" onClick={() => setLogsSiteId(site.id)}>
-                    <FileText className="h-4 w-4" />
-                    <span className="ml-1.5">Logs</span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => setDeleteSite(site)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
+                {renderActions(site)}
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+        </Table>
+      </div>
 
       <LogsDialog
         siteId={logsSiteId}
@@ -167,6 +227,6 @@ export default function SitesTable() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }
