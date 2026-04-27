@@ -17,7 +17,11 @@ const initial = {
   build_template: "static-vite",
 };
 
-export default function DeployForm() {
+interface DeployFormProps {
+  onDeployed?: () => void;
+}
+
+export default function DeployForm({ onDeployed }: DeployFormProps = {}) {
   const qc = useQueryClient();
   const [form, setForm] = useState(initial);
 
@@ -33,6 +37,7 @@ export default function DeployForm() {
       toast.success("Deployment started");
       setForm(initial);
       qc.invalidateQueries({ queryKey: ["sites"] });
+      onDeployed?.();
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -54,7 +59,7 @@ export default function DeployForm() {
   const isStatic = form.build_template === "static-vite";
 
   return (
-    <aside className="border-l bg-card/40 w-full max-w-sm flex-shrink-0 p-6 overflow-y-auto">
+    <aside className="bg-card/40 w-full max-w-sm flex-shrink-0 p-6 overflow-y-auto lg:border-l">
       <div className="mb-6">
         <h2 className="text-lg font-semibold">Deploy a site</h2>
         <p className="text-sm text-muted-foreground">Spin up a new container from a Git repo.</p>
