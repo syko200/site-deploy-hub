@@ -21,9 +21,9 @@ export default function LogsDialog({ siteId, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-3xl w-[calc(100vw-2rem)] sm:w-full">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-between">
+          <DialogTitle className="flex items-center justify-between gap-2 pr-6">
             <span>Deployment logs</span>
             <Button
               variant="ghost"
@@ -36,18 +36,20 @@ export default function LogsDialog({ siteId, open, onOpenChange }: Props) {
               ) : (
                 <RefreshCw className="h-4 w-4" />
               )}
-              <span className="ml-2">Refresh</span>
+              <span className="ml-2 hidden sm:inline">Refresh</span>
             </Button>
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription asChild>
             {deployment ? (
-              <span className="space-x-3 text-xs">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
                 <span>Status: <span className="font-medium">{deployment.status}</span></span>
                 {deployment.started_at && <span>Started: {new Date(deployment.started_at).toLocaleString()}</span>}
                 {deployment.finished_at && <span>Finished: {new Date(deployment.finished_at).toLocaleString()}</span>}
                 {deployment.duration_seconds != null && <span>Duration: {deployment.duration_seconds}s</span>}
-              </span>
-            ) : query.isLoading ? "Loading…" : "No deployments yet."}
+              </div>
+            ) : (
+              <span>{query.isLoading ? "Loading…" : "No deployments yet."}</span>
+            )}
           </DialogDescription>
         </DialogHeader>
         <pre className="mt-2 max-h-[60vh] overflow-auto rounded-md border bg-muted/50 p-4 font-mono text-xs whitespace-pre-wrap">
