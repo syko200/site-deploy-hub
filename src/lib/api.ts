@@ -84,6 +84,10 @@ export interface Deployment {
   finished_at: string | null;
   duration_seconds: number | null;
   logs: string;
+  commit_sha?: string | null;
+  commit_message?: string | null;
+  branch?: string | null;
+  is_current?: boolean;
 }
 
 export interface SiteDetail extends Site {
@@ -102,4 +106,72 @@ export interface DeployPayload {
   branch: string;
   port: number;
   build_template: string;
+}
+
+/**
+ * Open a streaming connection to a deployment's logs.
+ * Expected backend (planned): GET /sites/:siteId/deployments/:deploymentId/logs/stream
+ *   - Server-Sent Events or chunked text/plain
+ *   - Each chunk appended to the on-screen log buffer
+ *   - Stream closes when the deployment finishes
+ *
+ * Returns an AbortController-like object: call `.close()` to stop streaming.
+ */
+export async function streamDeploymentLogs(
+  siteId: string,
+  deploymentId: string,
+  handlers: {
+    onChunk: (text: string) => void;
+    onDone?: () => void;
+    onError?: (err: Error) => void;
+  }
+): Promise<{ close: () => void }> {
+  const controller = new AbortController();
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+
+  (async () => {
+    try {
+      const res = await fetch(
+        `${API_BASE}/sites/${siteId}/deployments/${deploymentId}/logs/stream`,
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          signal: controller.signal,
+        }
+      );
+      if (!res.ok || !res.body) {
+        throw new Error(`Stream failed (${res.status})`);
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const text = decoder.decode(value, { stream: true });
+        // Strip optional SSE "data: " prefixes if backend uses text/event-stream
+        const cleaned = text
+          .split("\n")
+          .map((l) => (l.startsWith("data: ") ? l.slice(6) : l))
+          .join("\n");
+        handlers.onChunk(cleaned);
+      }
+      handlers.onDone?.();
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      handlers.onError?.(err as Error);
+    }
+  })();
+
+  return { close: () => controller.abort() };
+}
+
+/**
+ * Roll a site back to a previous deployment.
+ * Expected backend (planned): POST /sites/:siteId/rollback  body: { deployment_id }
+ */
+export async function rollbackToDeployment(siteId: string, deploymentId: string) {
+  return apiFetch(`/sites/${siteId}/rollback`, {
+    method: "POST",
+    body: JSON.stringify({ deployment_id: deploymentId }),
+  });
 }
