@@ -1,17 +1,13 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { setUnauthorizedHandler } from "@/lib/api";
-import { supabase } from "@/integrations/supabase/client";
 
 export default function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
 
-  useEffect(() => {
-    setUnauthorizedHandler(() => {
-      supabase.auth.signOut();
-    });
-  }, []);
+  // Note: we intentionally do NOT auto-signOut on 401 from the deploy API.
+  // The deploy API's JWT trust may be out of sync with the current Cloud
+  // backend, which would cause an instant signOut → login loop.
 
   if (loading) {
     return (
