@@ -195,9 +195,8 @@ export default function LogsDialog({ siteId, open, onOpenChange }: Props) {
                 <ul className="divide-y">
                   {deployments.map((d, idx) => {
                     const isCurrent = d.is_current ?? idx === 0;
-                    const canRollback =
-                      !isCurrent &&
-                      d.status.toLowerCase() === "success" || d.status.toLowerCase() === "live";
+                    const s = d.status.toLowerCase();
+                    const canRollback = !isCurrent && (s === "success" || s === "live" || s === "completed");
                     return (
                       <li key={d.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm">
                         <div className="min-w-0 flex-1">
