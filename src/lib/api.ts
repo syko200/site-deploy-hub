@@ -108,6 +108,129 @@ export interface DeployPayload {
   build_template: string;
 }
 
+// ──────────────────────────────────────────────────────────────────────────
+// Planned endpoints (frontend-ready, will activate when backend ships).
+// All paths are namespaced under /sites/:siteId/* to keep authorization simple.
+// ──────────────────────────────────────────────────────────────────────────
+
+// Metrics ------------------------------------------------------------------
+export interface MetricPoint {
+  t: string;            // ISO timestamp
+  cpu_pct: number;      // 0-100
+  mem_mb: number;
+  disk_mb: number;
+  net_in_kb: number;
+  net_out_kb: number;
+}
+export interface SiteMetrics {
+  range: string;
+  points: MetricPoint[];
+  limits: { cpu_pct: number; mem_mb: number; disk_mb: number };
+  current: { cpu_pct: number; mem_mb: number; disk_mb: number; uptime_seconds: number };
+}
+export const getSiteMetrics = (siteId: string, range = "1h") =>
+  apiFetch<SiteMetrics>(`/sites/${siteId}/metrics?range=${encodeURIComponent(range)}`);
+
+// Environment variables ----------------------------------------------------
+export interface EnvVar {
+  key: string;
+  value: string;       // masked when is_secret = true and not revealed
+  is_secret: boolean;
+  updated_at: string;
+}
+export const listEnvVars = (siteId: string) =>
+  apiFetch<{ vars: EnvVar[] }>(`/sites/${siteId}/env`);
+export const upsertEnvVar = (siteId: string, v: { key: string; value: string; is_secret: boolean }) =>
+  apiFetch(`/sites/${siteId}/env`, { method: "PUT", body: JSON.stringify(v) });
+export const deleteEnvVar = (siteId: string, key: string) =>
+  apiFetch(`/sites/${siteId}/env/${encodeURIComponent(key)}`, { method: "DELETE" });
+export const applyEnvVars = (siteId: string) =>
+  apiFetch(`/sites/${siteId}/env/apply`, { method: "POST" });
+
+// Container lifecycle ------------------------------------------------------
+export const redeploySite = (siteId: string, opts: { branch?: string; commit_sha?: string } = {}) =>
+  apiFetch(`/sites/${siteId}/redeploy`, { method: "POST", body: JSON.stringify(opts) });
+export const restartSite = (siteId: string) =>
+  apiFetch(`/sites/${siteId}/restart`, { method: "POST" });
+export const stopSite = (siteId: string) =>
+  apiFetch(`/sites/${siteId}/stop`, { method: "POST" });
+export const startSite = (siteId: string) =>
+  apiFetch(`/sites/${siteId}/start`, { method: "POST" });
+
+// Custom domains -----------------------------------------------------------
+export type DomainSslStatus = "pending" | "issuing" | "active" | "failed";
+export interface SiteDomain {
+  id: string;
+  hostname: string;
+  is_primary: boolean;
+  verified: boolean;
+  ssl_status: DomainSslStatus;
+  dns_records?: { type: string; name: string; value: string }[];
+  created_at: string;
+}
+export const listDomains = (siteId: string) =>
+  apiFetch<{ domains: SiteDomain[] }>(`/sites/${siteId}/domains`);
+export const addDomain = (siteId: string, hostname: string) =>
+  apiFetch<{ domain: SiteDomain }>(`/sites/${siteId}/domains`, {
+    method: "POST",
+    body: JSON.stringify({ hostname }),
+  });
+export const verifyDomain = (siteId: string, domainId: string) =>
+  apiFetch(`/sites/${siteId}/domains/${domainId}/verify`, { method: "POST" });
+export const setPrimaryDomain = (siteId: string, domainId: string) =>
+  apiFetch(`/sites/${siteId}/domains/${domainId}/primary`, { method: "POST" });
+export const removeDomain = (siteId: string, domainId: string) =>
+  apiFetch(`/sites/${siteId}/domains/${domainId}`, { method: "DELETE" });
+
+// Settings -----------------------------------------------------------------
+export interface SiteSettings {
+  branch: string;
+  build_template: string;
+  port: number;
+  auto_deploy_on_push: boolean;
+  build_command?: string | null;
+  install_command?: string | null;
+  output_dir?: string | null;
+  webhook_url?: string | null;
+  webhook_configured?: boolean;
+}
+export const getSiteSettings = (siteId: string) =>
+  apiFetch<{ settings: SiteSettings }>(`/sites/${siteId}/settings`);
+export const updateSiteSettings = (siteId: string, partial: Partial<SiteSettings>) =>
+  apiFetch<{ settings: SiteSettings }>(`/sites/${siteId}/settings`, {
+    method: "PATCH",
+    body: JSON.stringify(partial),
+  });
+
+// Hosts + migration --------------------------------------------------------
+export interface Host {
+  id: string;
+  name: string;
+  region: string;
+  cpu_used_pct: number;
+  mem_used_pct: number;
+  disk_used_pct: number;
+  sites_count: number;
+  is_current?: boolean;
+}
+export const listHosts = () => apiFetch<{ hosts: Host[] }>(`/hosts`);
+export const migrateSite = (siteId: string, target_host_id: string) =>
+  apiFetch(`/sites/${siteId}/migrate`, {
+    method: "POST",
+    body: JSON.stringify({ target_host_id }),
+  });
+
+// Activity / audit log -----------------------------------------------------
+export interface ActivityEvent {
+  id: string;
+  type: string;
+  message: string;
+  actor_email?: string | null;
+  created_at: string;
+}
+export const listActivity = (siteId: string) =>
+  apiFetch<{ events: ActivityEvent[] }>(`/sites/${siteId}/activity`);
+
 /**
  * Open a streaming connection to a deployment's logs.
  * Expected backend (planned): GET /sites/:siteId/deployments/:deploymentId/logs/stream
