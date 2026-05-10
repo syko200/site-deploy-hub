@@ -10,10 +10,11 @@ import { apiFetch, type Site } from "@/lib/api";
 import StatusBadge from "./StatusBadge";
 import LogsDialog from "./LogsDialog";
 import SitePreview from "./SitePreview";
-import { ExternalLink, FileText, Loader2, Trash2 } from "lucide-react";
+import { ExternalLink, FileText, Loader2, Settings2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Link } from "react-router-dom";
 
 export default function SitesTable() {
   const qc = useQueryClient();
@@ -56,6 +57,12 @@ export default function SitesTable() {
 
   const renderActions = (site: Site) => (
     <div className="flex justify-end gap-1">
+      <Button asChild variant="ghost" size="sm">
+        <Link to={`/sites/${site.id}`}>
+          <Settings2 className="h-4 w-4" />
+          <span className="ml-1.5 hidden sm:inline">Manage</span>
+        </Link>
+      </Button>
       <Button variant="ghost" size="sm" onClick={() => setLogsSiteId(site.id)}>
         <FileText className="h-4 w-4" />
         <span className="ml-1.5">Logs</span>
