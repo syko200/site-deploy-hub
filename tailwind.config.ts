@@ -13,7 +13,25 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        serif: ['Playfair Display', 'Georgia', 'Times New Roman', 'serif'],
+        sans: ['Lato', 'system-ui', 'sans-serif'],
+      },
       colors: {
+        floral: {
+          pink: '#C0394B',
+          'pink-light': '#D4617A',
+          apricot: '#E8956D',
+          peach: '#F5C4A8',
+          cream: '#FDF6EF',
+          ivory: '#FAF3EC',
+          blush: '#FAEAED',
+          sage: '#7A9E7E',
+          'sage-light': '#A8C5AC',
+          charcoal: '#1C1C1C',
+          gray: '#444444',
+          'warm-white': '#FFFBF8',
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
